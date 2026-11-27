@@ -1,9 +1,9 @@
 # Stage 1: Build React frontend
 FROM node:22-alpine AS frontend-build
 WORKDIR /app/frontend
-COPY src/package*.json ./
+COPY package*.json ./
 RUN npm install
-COPY src/ ./
+COPY . .
 RUN npm run build
 
 # Stage 2: Build Spring Boot JAR (with React dist bundled into static/)

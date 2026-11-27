@@ -1,4 +1,8 @@
+node_modules
+dist
 src/node_modules
 src/dist
 springboot-backend/target
+.farewell-store.json
 src/.farewell-store.json
+.git
