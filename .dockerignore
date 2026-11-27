@@ -1,0 +1,4 @@
+src/node_modules
+src/dist
+springboot-backend/target
+src/.farewell-store.json

@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: farewell-memory-timeline
+    runtime: docker
+    plan: free
+    envVars:
+      - key: DRIVE_FOLDER_ID
+        sync: false

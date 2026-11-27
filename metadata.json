@@ -1,0 +1,6 @@
+{
+  "name": "Farewell Memory Timeline",
+  "description": "A warm farewell celebration website featuring a Polaroid memory wall, chronological photo timeline, team guestbook, and tributary video slideshow powered by a public Google Drive folder.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
