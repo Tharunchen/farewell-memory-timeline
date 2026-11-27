@@ -4,12 +4,17 @@ export default function TopBar({ teamName, onOpenWishModal }) {
   return (
     <header className="sticky top-0 z-40 bg-[#FAF8F4]/95 backdrop-blur-sm border-b border-stone-200/80">
       <div className="max-w-7xl mx-auto px-6 py-3.5 flex items-center justify-between gap-8">
-        {/* Zone 1: Single-line Brand Wordmark */}
+        {/* Zone 1: Picture + Brand Wordmark */}
         <a
           href="#home"
-          className="font-display text-xl font-bold tracking-tight text-stone-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-600 rounded"
+          className="inline-flex items-center gap-3 font-display text-xl font-bold tracking-tight text-stone-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-600 rounded"
         >
-          {teamName}
+          <img
+            src="/favicon.png"
+            alt={teamName}
+            className="w-10 h-8 rounded-full object-cover border border-stone-350 shadow-xs shrink-0"
+          />
+          <span>{teamName}</span>
         </a>
 
         {/* Zone 2: Clean single-line text links */}

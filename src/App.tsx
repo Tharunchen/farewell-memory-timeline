@@ -48,7 +48,7 @@ export interface FarewellNote {
 const DEFAULT_DRIVE_FOLDER_ID = '1hn3_c_wgBn7XlRGAkSUIW-Dp71dbsAqH';
 
 const INITIAL_CONFIG: FarewellConfig = {
-  teamName: 'Team Innovate',
+  teamName: 'MFD Team Innovate',
   honoreeName: 'Subash',
   headlineKicker: 'Farewell, Captain!',
   headlineTitle: "Celebrating Subash's Journey",

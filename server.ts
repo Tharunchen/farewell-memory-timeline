@@ -51,7 +51,7 @@ const APPS_SCRIPT_URL =
 const DATA_FILE = path.resolve(process.cwd(), '.farewell-store.json');
 
 const DEFAULT_CONFIG: FarewellConfig = {
-  teamName: 'Team Innovate',
+  teamName: 'MFD Team Innovate',
   honoreeName: 'Subash',
   headlineKicker: 'Farewell, Captain!',
   headlineTitle: "Celebrating Subash's Journey",

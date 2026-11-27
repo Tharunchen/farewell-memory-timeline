@@ -1,7 +1,7 @@
 package com.farewell.model;
 
 public class FarewellConfig {
-    private String teamName = "Team Innovate";
+    private String teamName = "MFD Team Innovate";
     private String honoreeName = "Subash";
     private String headlineKicker = "Farewell, Captain!";
     private String headlineTitle = "Celebrating Subash's Journey";
