@@ -598,24 +598,24 @@ export default function VideoReplayStage({
             )}
           </div>
 
-          {/* Playback Controls Bar */}
-          <div className="mt-4 flex flex-wrap sm:flex-nowrap items-center gap-3">
-            <div className="flex items-center gap-2 shrink-0">
+          {/* Mobile-Friendly Playback Controls Bar */}
+          <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handlePrev}
                 disabled={activeItems.length === 0}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-stone-200 bg-stone-800 hover:bg-stone-700 disabled:opacity-40 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-2 text-xs font-medium text-stone-200 bg-stone-800 hover:bg-stone-700 disabled:opacity-40 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
               >
                 <SkipBack className="w-3.5 h-3.5" />
-                Prev
+                <span className="hidden xs:inline">Prev</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setIsPlaying((p) => !p)}
                 disabled={activeItems.length === 0}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#E06D3B] hover:bg-[#cf5e2e] disabled:opacity-40 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs font-semibold text-white bg-[#E06D3B] hover:bg-[#cf5e2e] disabled:opacity-40 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
               >
                 {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
                 {isPlaying ? 'Pause' : 'Play'}
@@ -625,14 +625,14 @@ export default function VideoReplayStage({
                 type="button"
                 onClick={handleNext}
                 disabled={activeItems.length === 0}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-stone-200 bg-stone-800 hover:bg-stone-700 disabled:opacity-40 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-2 text-xs font-medium text-stone-200 bg-stone-800 hover:bg-stone-700 disabled:opacity-40 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
               >
-                Next
+                <span className="hidden xs:inline">Next</span>
                 <SkipForward className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            <span className="font-mono text-xs text-stone-300 tabular-nums px-2 shrink-0">
+            <span className="font-mono text-xs text-stone-300 tabular-nums px-1.5 shrink-0">
               {activeItems.length === 0 ? '0 / 0' : `${safeIndex + 1} / ${activeItems.length}`}
             </span>
 
@@ -644,15 +644,15 @@ export default function VideoReplayStage({
               onChange={(e) => setActiveIndex(Number(e.target.value))}
               disabled={activeItems.length <= 1}
               aria-label="Timeline playback position"
-              className="timeline-scrubber flex-1 min-w-[140px]"
+              className="timeline-scrubber order-last sm:order-none w-full sm:w-auto sm:flex-1"
             />
 
             <button
               type="button"
               onClick={handleCycleSpeed}
-              className="px-3.5 py-2 text-xs font-mono font-medium text-stone-200 bg-stone-800 hover:bg-stone-700 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums"
+              className="px-3 py-2 text-xs font-mono font-medium text-stone-200 bg-stone-800 hover:bg-stone-700 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums"
             >
-              Speed: {speed}x
+              {speed}x
             </button>
           </div>
         </div>

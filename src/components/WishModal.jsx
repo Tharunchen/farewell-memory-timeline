@@ -63,7 +63,7 @@ export default function WishModal({ isOpen, honoreeName, editingNote, onClose, o
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-[#FAF8F4] rounded-2xl border border-stone-200 shadow-2xl p-6"
+        className="w-full max-w-md bg-[#FAF8F4] rounded-2xl border border-stone-200 shadow-2xl p-5 sm:p-6 max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4 mb-5">

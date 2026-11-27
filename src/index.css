@@ -10,6 +10,11 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
   }
 
   h1, h2, h3, .font-display {
@@ -17,7 +22,6 @@
   }
 }
 
-/* Subtle corkboard texture for team messages pinboard */
 .corkboard-surface {
   background-color: #D9B382;
   background-image:
@@ -27,12 +31,12 @@
   background-position: 0 0, 9px 9px;
 }
 
-/* Subtle range scrubber styling for the Replay & Video stage */
 input[type="range"].timeline-scrubber {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
   cursor: pointer;
+  height: 24px;
 }
 
 input[type="range"].timeline-scrubber::-webkit-slider-runnable-track {
@@ -44,12 +48,12 @@ input[type="range"].timeline-scrubber::-webkit-slider-runnable-track {
 input[type="range"].timeline-scrubber::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 9999px;
   background: #F59E0B;
   border: 2px solid #FFFFFF;
-  margin-top: -5px;
+  margin-top: -6px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 
@@ -60,8 +64,8 @@ input[type="range"].timeline-scrubber::-moz-range-track {
 }
 
 input[type="range"].timeline-scrubber::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 9999px;
   background: #F59E0B;
   border: 2px solid #FFFFFF;
