@@ -1,7 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Download, Film, Image as ImageIcon, Pause, Pencil, Play, SkipBack, SkipForward } from 'lucide-react';
+import {
+  Download,
+  Film,
+  Image as ImageIcon,
+  Pause,
+  Pencil,
+  Play,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 
 const SPEED_OPTIONS = [0.5, 1, 1.5, 2];
+const DEFAULT_MUSIC_URL = '/farewell-music.mp3';
 
 function loadImageForCanvas(src) {
   return new Promise((resolve, reject) => {
@@ -13,7 +25,7 @@ function loadImageForCanvas(src) {
   });
 }
 
-// Fast O(N) Color-Dodge Pencil Sketch Art converter on an offscreen canvas
+// Fast O(N) Color-Dodge Pencil Sketch Art converter
 function createPencilSketchCanvas(img) {
   const maxW = 1280;
   const scale = img.width > maxW ? maxW / img.width : 1;
@@ -40,7 +52,6 @@ function createPencilSketchCanvas(img) {
     inv[i] = 255 - g;
   }
 
-  // Separable sliding-window box blur (radius 6) on inverted grayscale
   const radius = 6;
   const tmp = new Uint8ClampedArray(len);
   const blur = new Uint8ClampedArray(len);
@@ -90,7 +101,6 @@ function createPencilSketchCanvas(img) {
     }
   }
 
-  // Color-dodge blend + warm sketch paper tone
   for (let i = 0; i < len; i++) {
     const g = gray[i];
     const b = blur[i];
@@ -127,6 +137,87 @@ function drawCoverImage(ctx, source, width, height, zoom = 1) {
   ctx.drawImage(source, x, y, drawW, drawH);
 }
 
+// Draws a crisp framed photo over an ambient blurred copy (collage style, never crops faces)
+function drawCollageSlide(ctx, source, width, height, zoom = 1) {
+  ctx.save();
+  ctx.filter = 'blur(24px) brightness(0.45)';
+  drawCoverImage(ctx, source, width, height, 1.12);
+  ctx.restore();
+
+  const padX = 80;
+  const padTop = 36;
+  const padBottom = 128;
+  const maxW = width - padX * 2;
+  const maxH = height - padTop - padBottom;
+
+  const scale = Math.min(maxW / source.width, maxH / source.height) * zoom;
+  const drawW = source.width * scale;
+  const drawH = source.height * scale;
+  const x = (width - drawW) / 2;
+  const y = padTop + (maxH - drawH) / 2;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 12;
+  ctx.fillStyle = '#FAF8F4';
+  ctx.fillRect(x - 10, y - 10, drawW + 20, drawH + 20);
+  ctx.restore();
+
+  ctx.drawImage(source, x, y, drawW, drawH);
+}
+
+async function prepareMusicTrackForExport(musicUrl) {
+  const res = await fetch(musicUrl);
+  const contentType = res.headers.get('content-type') || '';
+  if (!res.ok || contentType.includes('text/html')) {
+    return null;
+  }
+
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+
+  const audioCtx = new AudioCtx();
+  if (audioCtx.state === 'suspended') {
+    await audioCtx.resume();
+  }
+
+  const arrayBuffer = await res.arrayBuffer();
+  const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+  const dest = audioCtx.createMediaStreamDestination();
+  const gainNode = audioCtx.createGain();
+  gainNode.gain.setValueAtTime(0.65, audioCtx.currentTime);
+
+  const sourceNode = audioCtx.createBufferSource();
+  sourceNode.buffer = audioBuffer;
+  sourceNode.loop = true;
+  sourceNode.connect(gainNode);
+  gainNode.connect(dest);
+
+  return {
+    stream: dest.stream,
+    start: () => sourceNode.start(0),
+    fadeOutAndStop: () => {
+      try {
+        gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 1.2);
+      } catch {}
+      setTimeout(() => {
+        try {
+          sourceNode.stop();
+        } catch {}
+        audioCtx.close().catch(() => {});
+      }, 1300);
+    },
+    cleanupImmediate: () => {
+      try {
+        sourceNode.stop();
+      } catch {}
+      audioCtx.close().catch(() => {});
+    },
+  };
+}
+
 export default function VideoReplayStage({
   memories,
   config,
@@ -139,12 +230,15 @@ export default function VideoReplayStage({
 }) {
   const [speedIndex, setSpeedIndex] = useState(1);
   const [sketchMode, setSketchMode] = useState(false);
+  const [musicEnabled, setMusicEnabled] = useState(true);
+  const [musicMissing, setMusicMissing] = useState(false);
   const [sketchLoading, setSketchLoading] = useState(false);
   const [exportState, setExportState] = useState({ active: false, progress: '', error: '' });
   const [imgFailed, setImgFailed] = useState(false);
 
   const timerRef = useRef(null);
   const videoRef = useRef(null);
+  const liveAudioRef = useRef(null);
   const previewCanvasRef = useRef(null);
   const sketchCacheRef = useRef(new Map());
 
@@ -159,6 +253,19 @@ export default function VideoReplayStage({
   useEffect(() => {
     setImgFailed(false);
   }, [safeIndex, playerMode, currentItem?.url]);
+
+  // Play / pause background MP3 during live Photos-as-Video slideshow
+  useEffect(() => {
+    const audioEl = liveAudioRef.current;
+    if (!audioEl) return;
+
+    if (isPlaying && playerMode === 'photos' && musicEnabled && !musicMissing) {
+      audioEl.volume = 0.5;
+      audioEl.play().catch(() => {});
+    } else {
+      audioEl.pause();
+    }
+  }, [isPlaying, playerMode, musicEnabled, musicMissing]);
 
   // Render live Pencil Sketch Art preview when sketchMode is enabled
   useEffect(() => {
@@ -256,13 +363,13 @@ export default function VideoReplayStage({
     setSpeedIndex((prev) => (prev + 1) % SPEED_OPTIONS.length);
   };
 
-  // Convert ONLY photo memories (in Original or Pencil Sketch Art style) into a downloadable .webm video
+  // Convert ONLY photo memories into a downloadable collage .webm video with optional public MP3 music
   const handleExportVideo = async () => {
     if (photoItems.length === 0) {
       setExportState({
         active: false,
         progress: '',
-        error: 'No photo memories available to compile into a slideshow video.',
+        error: 'No photo memories available to compile into a collage video.',
       });
       return;
     }
@@ -277,7 +384,9 @@ export default function VideoReplayStage({
     }
 
     setIsPlaying(false);
-    setExportState({ active: true, progress: 'Preparing photos...', error: '' });
+    setExportState({ active: true, progress: 'Preparing collage...', error: '' });
+
+    let musicTrack = null;
 
     try {
       const canvas = document.createElement('canvas');
@@ -291,8 +400,8 @@ export default function VideoReplayStage({
         setExportState({
           active: true,
           progress: sketchMode
-            ? `Sketching photo ${i + 1} of ${photoItems.length}...`
-            : `Loading photo ${i + 1} of ${photoItems.length}...`,
+            ? `Sketching photo ${i + 1} / ${photoItems.length}...`
+            : `Loading photo ${i + 1} / ${photoItems.length}...`,
           error: '',
         });
         try {
@@ -309,11 +418,29 @@ export default function VideoReplayStage({
         throw new Error('Photos could not be loaded onto the video canvas.');
       }
 
-      const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-        ? 'video/webm;codecs=vp9'
-        : 'video/webm';
-      const stream = canvas.captureStream(30);
-      const recorder = new MediaRecorder(stream, {
+      if (musicEnabled) {
+        setExportState({ active: true, progress: 'Loading music...', error: '' });
+        try {
+          musicTrack = await prepareMusicTrackForExport(DEFAULT_MUSIC_URL);
+          if (!musicTrack) setMusicMissing(true);
+        } catch {
+          musicTrack = null;
+        }
+      }
+
+      const canvasStream = canvas.captureStream(30);
+      const tracks = [...canvasStream.getVideoTracks()];
+      if (musicTrack) {
+        tracks.push(...musicTrack.stream.getAudioTracks());
+      }
+      const combinedStream = new MediaStream(tracks);
+
+      const mimeCandidates = musicTrack
+        ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+        : ['video/webm;codecs=vp9', 'video/webm'];
+      const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || 'video/webm';
+
+      const recorder = new MediaRecorder(combinedStream, {
         mimeType,
         videoBitsPerSecond: 3_500_000,
       });
@@ -328,6 +455,9 @@ export default function VideoReplayStage({
       });
 
       recorder.start();
+      if (musicTrack) {
+        musicTrack.start();
+      }
 
       const waitFrame = () => new Promise((r) => setTimeout(r, 33));
       const fps = 30;
@@ -351,7 +481,7 @@ export default function VideoReplayStage({
         ctx.fillStyle = '#D6D3D1';
         ctx.font = '400 22px system-ui, sans-serif';
         ctx.fillText(
-          sketchMode ? `${config.teamName} · Pencil Sketch Edition` : config.teamName,
+          sketchMode ? `${config.teamName} · Pencil Sketch Collage` : config.teamName,
           canvas.width / 2,
           425
         );
@@ -359,12 +489,12 @@ export default function VideoReplayStage({
         await waitFrame();
       }
 
-      // 2. Render each photo memory
-      const slideFrames = Math.round((2.4 / speed) * fps);
+      // 2. Render each photo in framed collage style
+      const slideFrames = Math.round((2.6 / speed) * fps);
       for (let s = 0; s < loadedSlides.length; s++) {
         setExportState({
           active: true,
-          progress: `Rendering slide ${s + 1} of ${loadedSlides.length}...`,
+          progress: `Rendering slide ${s + 1} / ${loadedSlides.length}...`,
           error: '',
         });
         const { item, drawable } = loadedSlides[s];
@@ -372,35 +502,38 @@ export default function VideoReplayStage({
         for (let f = 0; f < slideFrames; f++) {
           const progress = f / slideFrames;
           const fadeIn = Math.min(1, f / 12);
-          const zoom = 1 + progress * 0.05;
+          const zoom = 1 + progress * 0.04;
 
-          ctx.fillStyle = '#111111';
+          ctx.fillStyle = '#14110F';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
 
           ctx.globalAlpha = fadeIn;
-          drawCoverImage(ctx, drawable, canvas.width, canvas.height, zoom);
+          drawCollageSlide(ctx, drawable, canvas.width, canvas.height, zoom);
           ctx.globalAlpha = 1;
 
-          const grad = ctx.createLinearGradient(0, canvas.height - 200, 0, canvas.height);
+          const grad = ctx.createLinearGradient(0, canvas.height - 170, 0, canvas.height);
           grad.addColorStop(0, 'rgba(0,0,0,0)');
-          grad.addColorStop(1, 'rgba(0,0,0,0.82)');
+          grad.addColorStop(1, 'rgba(0,0,0,0.86)');
           ctx.fillStyle = grad;
-          ctx.fillRect(0, canvas.height - 200, canvas.width, 200);
+          ctx.fillRect(0, canvas.height - 170, canvas.width, 170);
 
           ctx.textAlign = 'left';
           ctx.fillStyle = '#FCD34D';
           ctx.font = '600 20px monospace';
-          ctx.fillText(`${item.year}  ·  ${item.dateLabel}`, 56, canvas.height - 96);
+          ctx.fillText(`${item.year}  ·  ${item.dateLabel}`, 56, canvas.height - 84);
 
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = 'bold 36px Georgia, serif';
-          ctx.fillText(item.caption, 56, canvas.height - 48);
+          ctx.font = 'bold 34px Georgia, serif';
+          ctx.fillText(item.caption, 56, canvas.height - 40);
 
           await waitFrame();
         }
       }
 
-      // 3. Closing Card
+      // 3. Closing Card + gentle audio fade-out
+      if (musicTrack) {
+        musicTrack.fadeOutAndStop();
+      }
       const outroFrames = Math.round(1.8 * fps);
       for (let f = 0; f < outroFrames; f++) {
         ctx.fillStyle = '#181411';
@@ -421,7 +554,7 @@ export default function VideoReplayStage({
       const a = document.createElement('a');
       const safeName = (config.honoreeName || 'farewell').toLowerCase().replace(/[^a-z0-9]+/g, '-');
       a.href = downloadUrl;
-      a.download = sketchMode ? `${safeName}-pencil-sketch.webm` : `${safeName}-farewell-photos.webm`;
+      a.download = sketchMode ? `${safeName}-pencil-sketch.webm` : `${safeName}-farewell-collage.webm`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -429,29 +562,39 @@ export default function VideoReplayStage({
 
       setExportState({ active: false, progress: '', error: '' });
     } catch (err) {
+      if (musicTrack) musicTrack.cleanupImmediate();
       setExportState({
         active: false,
         progress: '',
-        error: err instanceof Error ? err.message : 'Unable to export tribute video.',
+        error: err instanceof Error ? err.message : 'Unable to export collage video.',
       });
     }
   };
 
   return (
-    <section id="video" className="py-14 lg:py-16 bg-[#FAF8F4] border-t border-stone-200/80">
-      <div className="max-w-7xl mx-auto px-6">
+    <section id="video" className="py-10 sm:py-14 lg:py-16 bg-[#FAF8F4] border-t border-stone-200/80">
+      {/* Hidden background MP3 player for live slideshow */}
+      <audio
+        ref={liveAudioRef}
+        src={DEFAULT_MUSIC_URL}
+        loop
+        onError={() => setMusicMissing(true)}
+        className="hidden"
+      />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
             <p className="text-xs font-medium text-amber-800 mb-1.5">
-              Tribute Slideshow &amp; Video Export
+              Tribute Slideshow &amp; Collage Video Export
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-stone-900">
+            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-stone-900">
               Replay Your Timeline Memories
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
-            {/* Mode Switcher: Videos vs Photos as Video */}
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 self-start sm:self-auto">
+            {/* Videos vs Photos as Video */}
             <div className="inline-flex items-center p-1 bg-stone-200/80 rounded-lg">
               <button
                 type="button"
@@ -491,21 +634,44 @@ export default function VideoReplayStage({
               }`}
             >
               <Pencil className="w-3.5 h-3.5" />
-              {sketchMode && playerMode === 'photos' ? 'Pencil Sketch Art: ON' : 'Pencil Sketch Art'}
+              {sketchMode && playerMode === 'photos' ? 'Pencil Sketch: ON' : 'Pencil Sketch Art'}
+            </button>
+
+            {/* Default MP3 Background Music Toggle */}
+            <button
+              type="button"
+              onClick={() => setMusicEnabled((m) => !m)}
+              title={
+                musicMissing
+                  ? 'Add public/farewell-music.mp3 to enable default song'
+                  : 'Toggle default MP3 music in slideshow & video export'
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                musicEnabled && !musicMissing
+                  ? 'bg-amber-50 text-amber-900 border-amber-300'
+                  : 'bg-white text-stone-600 border-stone-300 hover:bg-stone-50'
+              }`}
+            >
+              {musicEnabled && !musicMissing ? (
+                <Volume2 className="w-3.5 h-3.5 text-amber-700" />
+              ) : (
+                <VolumeX className="w-3.5 h-3.5" />
+              )}
+              {musicMissing ? 'No MP3 in public/' : musicEnabled ? 'Music: ON' : 'Music: OFF'}
             </button>
 
             <button
               type="button"
               onClick={handleExportVideo}
               disabled={exportState.active || photoItems.length === 0}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-stone-900 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-stone-900 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Download className="w-4 h-4" />
               {exportState.active
                 ? exportState.progress
                 : sketchMode
-                  ? 'Export Sketch Video (.webm)'
-                  : 'Convert Photos to Video (.webm)'}
+                  ? 'Export Sketch Collage (.webm)'
+                  : 'Download Collage Video (.webm)'}
             </button>
           </div>
         </div>
@@ -517,11 +683,11 @@ export default function VideoReplayStage({
         )}
 
         {/* Dark Cinema Frame */}
-        <div className="bg-[#161514] rounded-2xl p-4 sm:p-6 border border-stone-800 shadow-lg">
+        <div className="bg-[#161514] rounded-2xl p-3 sm:p-6 border border-stone-800 shadow-lg">
           <div className="aspect-[16/9] max-h-[540px] w-full rounded-xl bg-[#0C0C0B] overflow-hidden relative flex items-center justify-center border border-stone-800/80">
             {activeItems.length === 0 || !currentItem ? (
               <div className="text-center px-6">
-                <p className="font-display text-2xl font-semibold text-stone-100">
+                <p className="font-display text-xl sm:text-2xl font-semibold text-stone-100">
                   {playerMode === 'videos' ? 'No videos in this folder yet' : 'No photos in this folder yet'}
                 </p>
                 <p className="text-sm text-stone-400 mt-2">
@@ -555,7 +721,7 @@ export default function VideoReplayStage({
                   <>
                     <canvas
                       ref={previewCanvasRef}
-                      className="max-w-full max-h-full w-auto h-auto object-contain"
+                      className={`max-w-full max-h-full w-auto h-auto object-contain ${isPlaying ? 'ken-burns-active' : ''}`}
                     />
                     {sketchLoading && (
                       <div className="absolute top-3 right-3 px-2.5 py-1 rounded bg-stone-900/85 text-amber-300 text-xs font-mono">
@@ -570,11 +736,11 @@ export default function VideoReplayStage({
                     alt={currentItem.caption}
                     referrerPolicy="no-referrer"
                     onError={() => setImgFailed(true)}
-                    className="w-full h-full object-contain transition-opacity duration-300"
+                    className={`w-full h-full object-contain transition-opacity duration-500 ${isPlaying ? 'ken-burns-active' : ''}`}
                   />
                 )}
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-6 pt-14 pb-5 pointer-events-none">
-                  <p className="font-mono text-xs text-amber-300 tabular-nums">
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-4 sm:px-6 pt-12 pb-4 sm:pb-5 pointer-events-none">
+                  <p className="font-mono text-[11px] sm:text-xs text-amber-300 tabular-nums">
                     {currentItem.year}
                     <span aria-hidden="true" className="mx-2 text-stone-400">·</span>
                     {currentItem.dateLabel}
@@ -585,7 +751,7 @@ export default function VideoReplayStage({
                       </>
                     )}
                   </p>
-                  <p className="font-display text-xl sm:text-2xl font-semibold text-white mt-0.5">
+                  <p className="font-display text-lg sm:text-2xl font-semibold text-white mt-0.5 truncate">
                     {currentItem.caption}
                   </p>
                 </div>
@@ -608,7 +774,7 @@ export default function VideoReplayStage({
                 className="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-2 text-xs font-medium text-stone-200 bg-stone-800 hover:bg-stone-700 disabled:opacity-40 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
               >
                 <SkipBack className="w-3.5 h-3.5" />
-                <span className="hidden xs:inline">Prev</span>
+                <span className="hidden sm:inline">Prev</span>
               </button>
 
               <button
@@ -627,7 +793,7 @@ export default function VideoReplayStage({
                 disabled={activeItems.length === 0}
                 className="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-2 text-xs font-medium text-stone-200 bg-stone-800 hover:bg-stone-700 disabled:opacity-40 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
               >
-                <span className="hidden xs:inline">Next</span>
+                <span className="hidden sm:inline">Next</span>
                 <SkipForward className="w-3.5 h-3.5" />
               </button>
             </div>

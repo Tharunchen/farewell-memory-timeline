@@ -99,14 +99,14 @@ export default function HeroCollage({
                 Watch Tribute Reel
               </button>
 
-              <button
+              {/* <button
                 type="button"
                 onClick={onOpenSetup}
                 className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-stone-800 bg-white hover:bg-stone-50 border border-stone-300 rounded-lg transition-colors whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
               >
                 <FolderOpen className="w-4 h-4 text-amber-700" />
                 {source === 'google-drive' ? 'Change Drive Folder' : 'Connect Google Drive'}
-              </button>
+              </button> */}
             </div>
           </div>
 

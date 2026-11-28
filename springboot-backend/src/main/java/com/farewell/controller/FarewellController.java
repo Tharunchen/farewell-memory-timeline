@@ -124,7 +124,7 @@ public class FarewellController {
         }
     }
 
-    @PostMapping("/memories/upload")
+@PostMapping("/memories/upload")
     public ResponseEntity<?> uploadMemory(
             @RequestBody byte[] rawBytes,
             @RequestHeader(value = "X-File-Name", defaultValue = "memory") String encodedName,
@@ -149,7 +149,15 @@ public class FarewellController {
             );
 
             String responseJson = postToAppsScript(payload);
+            if (responseJson.trim().startsWith("<")) {
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                        .body(Map.of("error", "Apps Script returned HTML. Make sure Code.gs is saved and deployed as a New version."));
+            }
+
             Map<String, Object> parsed = objectMapper.readValue(responseJson, new TypeReference<>() {});
+            if (parsed.containsKey("error")) {
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(parsed);
+            }
             return ResponseEntity.status(HttpStatus.CREATED).body(parsed);
         } catch (Exception ex) {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)

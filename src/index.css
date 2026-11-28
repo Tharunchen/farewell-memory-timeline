@@ -70,3 +70,113 @@ input[type="range"].timeline-scrubber::-moz-range-thumb {
   background: #F59E0B;
   border: 2px solid #FFFFFF;
 }
+
+/* =========================================================
+   Animated Photo Visualizations (Timeline, Grid & 3D Stage)
+   ========================================================= */
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes kenBurnsLive {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.07) translate3d(-1.5%, -1%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(1%, 0.5%, 0);
+  }
+}
+
+@keyframes pulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.5);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(217, 119, 6, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0);
+  }
+}
+
+@keyframes cardReveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.memory-card-3d {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease;
+  animation: cardReveal 0.55s ease backwards;
+  transform-style: preserve-3d;
+}
+
+.memory-card-3d::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 245, 220, 0.45) 50%,
+    transparent 65%
+  );
+  transform: translateX(-120%) rotate(12deg);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.memory-card-3d:hover {
+  transform: translateY(-8px) rotate(-0.6deg) scale(1.02);
+  box-shadow: 0 22px 42px -12px rgba(120, 53, 15, 0.22);
+  border-color: rgba(217, 119, 6, 0.55);
+}
+
+.memory-card-3d:hover::after {
+  transform: translateX(120%) rotate(12deg);
+}
+
+.timeline-node-pulse {
+  animation: pulseRing 2.6s infinite;
+}
+
+.ken-burns-active {
+  animation: kenBurnsLive 11s ease-in-out infinite alternate;
+}
+
+.showcase-stage {
+  perspective: 1300px;
+}
+
+.showcase-card-center {
+  animation: floatSlow 5.5s ease-in-out infinite;
+  box-shadow: 0 28px 60px -15px rgba(28, 25, 23, 0.28);
+}
+@media (prefers-reduced-motion: reduce) {
+  .memory-card-3d,
+  .timeline-node-pulse,
+  .ken-burns-active,
+  .showcase-card-center {
+    animation: none !important;
+    transition: none !important;
+  }
+}

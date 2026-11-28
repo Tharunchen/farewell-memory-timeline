@@ -1,7 +1,3 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
 import { useCallback, useEffect, useState } from 'react';
 import TopBar from './components/TopBar.jsx';
 import HeroCollage from './components/HeroCollage.jsx';
@@ -48,7 +44,7 @@ export interface FarewellNote {
 const DEFAULT_DRIVE_FOLDER_ID = '1hn3_c_wgBn7XlRGAkSUIW-Dp71dbsAqH';
 
 const INITIAL_CONFIG: FarewellConfig = {
-  teamName: 'MFD Team Innovate',
+  teamName: 'Team Innovate',
   honoreeName: 'Subash',
   headlineKicker: 'Farewell, Captain!',
   headlineTitle: "Celebrating Subash's Journey",
@@ -143,22 +139,44 @@ export default function App() {
     await loadMemories((data as FarewellConfig).folderId);
   };
 
-  const handleUploadMedia = async (file: File) => {
-    const res = await fetch('/api/memories/upload', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        'X-File-Name': encodeURIComponent(file.name),
-        'X-Mime-Type': file.type || 'application/octet-stream',
-        'X-Folder-Id': config.folderId || DEFAULT_DRIVE_FOLDER_ID,
-      },
-      body: file,
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error || 'Could not upload file to Google Drive.');
+  const handleUploadMedia = async (
+    files: File[],
+    onProgress?: (current: number, total: number) => void
+  ) => {
+    let uploadedCount = 0;
+    const failed: string[] = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      onProgress?.(i + 1, files.length);
+
+      try {
+        const res = await fetch('/api/memories/upload', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/octet-stream',
+            'X-File-Name': encodeURIComponent(file.name),
+            'X-Mime-Type': file.type || 'application/octet-stream',
+            'X-Folder-Id': config.folderId || DEFAULT_DRIVE_FOLDER_ID,
+          },
+          body: file,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          failed.push(`${file.name} (${data.error || 'upload error'})`);
+        } else {
+          uploadedCount++;
+        }
+      } catch {
+        failed.push(file.name);
+      }
     }
-    await loadMemories(config.folderId);
+
+    if (uploadedCount > 0) {
+      await loadMemories(config.folderId);
+    }
+
+    return { uploadedCount, failed };
   };
 
   const handleLikeMemory = async (id: string) => {
@@ -253,7 +271,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#1C1917]">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#1C1917] overflow-x-clip">
       <TopBar teamName={config.teamName} onOpenWishModal={handleOpenNewWish} />
 
       <main className="flex-1">
@@ -304,20 +322,20 @@ export default function App() {
       </main>
 
       <footer className="border-t border-stone-200 bg-[#F4EFE6] py-8">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500 text-center sm:text-left">
           <p>
             {config.teamName}
             <span aria-hidden="true" className="mx-2">·</span>
             Farewell Tribute for {config.honoreeName} ({config.yearsRange})
           </p>
           <div className="flex items-center gap-5">
-            <button
+            {/* <button
               type="button"
               onClick={() => setSetupOpen(true)}
               className="hover:text-stone-900 underline underline-offset-4 cursor-pointer"
             >
               Google Drive &amp; Spring Boot Setup
-            </button>
+            </button> */}
             <button
               type="button"
               onClick={handleOpenNewWish}
