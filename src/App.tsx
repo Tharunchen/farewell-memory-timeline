@@ -329,13 +329,14 @@ export default function App() {
             Farewell Tribute for {config.honoreeName} ({config.yearsRange})
           </p>
           <div className="flex items-center gap-5">
-            {/* <button
+            <button
               type="button"
               onClick={() => setSetupOpen(true)}
               className="hover:text-stone-900 underline underline-offset-4 cursor-pointer"
             >
-              Google Drive &amp; Spring Boot Setup
-            </button> */}
+              Google Drive  
+              {/* Spring Boot Setup &amp; */}
+            </button>
             <button
               type="button"
               onClick={handleOpenNewWish}

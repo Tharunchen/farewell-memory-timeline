@@ -89,7 +89,7 @@ export default function SetupDeployModal({ isOpen, config, onClose, onSaveConfig
                 </ol>
               </div>
 
-              <div>
+              {/* <div>
                 <label htmlFor="cfg-folder" className="block text-xs font-semibold text-stone-700 mb-1.5">
                   Public Google Drive Folder URL or ID
                 </label>
@@ -101,7 +101,7 @@ export default function SetupDeployModal({ isOpen, config, onClose, onSaveConfig
                   placeholder="https://drive.google.com/drive/folders/1AbCdEf... (leave empty for sample photos)"
                   className="w-full px-3.5 py-2.5 text-sm bg-white border border-stone-300 rounded-lg text-stone-900 font-mono focus:outline-none focus:ring-2 focus:ring-amber-600/30 focus:border-amber-600"
                 />
-              </div>
+              </div> */}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -211,7 +211,7 @@ export default function SetupDeployModal({ isOpen, config, onClose, onSaveConfig
                 <code className="font-mono text-xs bg-stone-200/70 px-1.5 py-0.5 rounded">render.yaml</code> ready for Render.
               </p>
 
-              <div className="bg-white border border-stone-200 rounded-xl p-4 space-y-2.5 text-xs">
+              {/* <div className="bg-white border border-stone-200 rounded-xl p-4 space-y-2.5 text-xs">
                 <p className="font-semibold text-stone-900 text-sm">Deploy to Render in 4 Steps</p>
                 <ol className="list-decimal list-inside space-y-1.5 leading-relaxed text-stone-600">
                   <li>Push this project folder to a GitHub repository.</li>
@@ -227,7 +227,7 @@ export default function SetupDeployModal({ isOpen, config, onClose, onSaveConfig
                 <p>GET  /api/drive/media/{'{fileId}'}  &rarr; Streams Drive photo/video with CORS</p>
                 <p>GET  /api/notes                  &rarr; Lists pinned team farewell notes</p>
                 <p>POST /api/notes                  &rarr; Saves a new farewell note</p>
-              </div>
+              </div> */}
             </div>
           )}
         </div>
